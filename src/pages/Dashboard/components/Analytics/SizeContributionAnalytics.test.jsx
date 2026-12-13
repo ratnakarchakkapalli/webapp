@@ -104,6 +104,38 @@ describe("SizeContributionAnalytics", () => {
     console.error.mockRestore();
   });
 
+  it("asks for dates instead of showing 'No data' when Custom is selected", async () => {
+    render(<SizeContributionAnalytics />);
+    await waitFor(() => screen.getByText("400"));
+
+    fireEvent.click(screen.getByText("Custom"));
+
+    expect(
+      screen.getAllByText("Select a valid start and end date."),
+    ).toHaveLength(2);
+    expect(
+      screen.queryByText("No data available for the selected period."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps asking for dates and skips the API when start is after end", async () => {
+    render(<SizeContributionAnalytics />);
+    await waitFor(() => screen.getByText("400"));
+
+    fireEvent.click(screen.getByText("Custom"));
+    fireEvent.change(screen.getByLabelText("Start date"), {
+      target: { value: "2026-03-31" },
+    });
+    fireEvent.change(screen.getByLabelText("End date"), {
+      target: { value: "2026-01-01" },
+    });
+
+    expect(
+      screen.getAllByText("Select a valid start and end date."),
+    ).toHaveLength(2);
+    expect(getSizeContributionAnalytics).toHaveBeenCalledTimes(1);
+  });
+
   it("fetches custom range only once both dates are set", async () => {
     render(<SizeContributionAnalytics />);
     await waitFor(() => screen.getByText("Total Orgs"));

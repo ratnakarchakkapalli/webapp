@@ -83,6 +83,9 @@ const selectWindow = (data, key) => {
   return null;
 };
 
+// Same rule as the other Organization tabs: both dates set, start <= end.
+const isValidRange = (start, end) => Boolean(start && end && start <= end);
+
 const SizeContributionAnalytics = () => {
   const [range, setRange] = useState("all");
   const [customStart, setCustomStart] = useState("");
@@ -117,9 +120,9 @@ const SizeContributionAnalytics = () => {
     };
   }, []);
 
-  // Fetch custom range once both dates are set
+  // Fetch custom range once a valid start/end pair is set
   useEffect(() => {
-    if (range !== "custom" || !customStart || !customEnd) return;
+    if (range !== "custom" || !isValidRange(customStart, customEnd)) return;
     let cancelled = false;
     const fetchCustom = async () => {
       try {
@@ -168,7 +171,17 @@ const SizeContributionAnalytics = () => {
     sizeData.reduce((sum, d) => sum + d.count, 0) ||
     contributionSlices.reduce((sum, s) => sum + s.value, 0);
 
+  const needsDates =
+    range === "custom" && !isValidRange(customStart, customEnd);
+
   const renderBody = (isEmpty, chart) => {
+    if (needsDates) {
+      return (
+        <div className="flex items-center justify-center h-64 text-gray-400 text-sm">
+          Select a valid start and end date.
+        </div>
+      );
+    }
     if (loading) {
       return (
         <div className="flex items-center justify-center h-64 text-gray-500">
@@ -209,6 +222,7 @@ const SizeContributionAnalytics = () => {
               type="date"
               aria-label="Start date"
               value={customStart}
+              max={customEnd || undefined}
               onChange={(e) => setCustomStart(e.target.value)}
               className="px-1.5 py-0.5 border border-gray-300 rounded text-xs"
             />
@@ -217,6 +231,7 @@ const SizeContributionAnalytics = () => {
               type="date"
               aria-label="End date"
               value={customEnd}
+              min={customStart || undefined}
               onChange={(e) => setCustomEnd(e.target.value)}
               className="px-1.5 py-0.5 border border-gray-300 rounded text-xs"
             />
